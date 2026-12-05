@@ -7,6 +7,17 @@ import WebRuntime from '@deepseek-ai/dsh-web'
 import * as webTools from '@deepseek-ai/dsh-tool-web'
 import * as plugin from '@anysearch/anysearch-dsh'
 
+// DSH 0.2.3 splits the native tool root into its own plugin; earlier releases
+// install the root from dsh-tools directly.
+let nativeToolRegistry
+try {
+  nativeToolRegistry = await import('@deepseek-ai/dsh-tool-registry-native')
+} catch {
+  nativeToolRegistry = undefined
+}
+const toolsMeta = await import('@deepseek-ai/dsh-tools/package.json', { with: { type: 'json' } })
+const modernBatch = /^0\.2\.[2-9]/.test(toolsMeta.default.version)
+
 const callId = llm.ToolCallId ?? llm.CallId
 assert.equal(typeof callId, 'function', 'DSH call ID constructor missing')
 class Credentials extends Service {
@@ -18,6 +29,11 @@ class Agents extends Service {
   constructor(ctx) { super(ctx, 'agents') }
   list() { return [] }
   get() { return undefined }
+}
+/** DSH 0.2.3's system prompt registers section admissions against this seam. */
+class SessionProjections extends Service {
+  constructor(ctx) { super(ctx, 'sessionProjections') }
+  async register() { return { stateOf: () => ({ needsRebuild: false }) } }
 }
 const originalFetch = globalThis.fetch
 let requests = 0
@@ -40,20 +56,24 @@ globalThis.fetch = async (url, init) => {
 }
 const ctx = new Context()
 try {
+  await ctx.plugin(SessionProjections)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
+  if (nativeToolRegistry) await ctx.plugin(nativeToolRegistry)
   await ctx.plugin(WebRuntime, { searchProvider: 'anysearch', fetchProvider: 'anysearch' })
   await ctx.plugin(Credentials)
   await ctx.plugin(Agents)
   // DSH registers native search; AnySearch fills in fetch only when absent.
-  // The host signature grew over the preview: (ctx, maxResults, timeoutMs, fetchEnabled)
-  // became (ctx, maxResults, maxQueries, timeoutMs, fetchEnabled).
+  // The host signature grew twice: (ctx, maxResults, timeoutMs, fetchEnabled)
+  // -> (ctx, maxResults, maxQueries, timeoutMs, fetchEnabled)
+  // -> (ctx, maxResults, maxQueries, summaryMaxChars, timeoutMs, fetchEnabled).
   const maxQueries = webTools.WEB_SEARCH_MAX_QUERIES ?? 4
-  if (webTools.applyWebSearchTool.length >= 5) {
-    webTools.applyWebSearchTool(ctx, webTools.WEB_SEARCH_MAX_RESULTS, maxQueries, webTools.DEFAULT_WEB_TOOL_TIMEOUT_MS, false)
-  } else {
-    webTools.applyWebSearchTool(ctx, webTools.WEB_SEARCH_MAX_RESULTS, webTools.DEFAULT_WEB_TOOL_TIMEOUT_MS, false)
-  }
+  const searchArgs = webTools.applyWebSearchTool.length >= 6
+    ? [webTools.WEB_SEARCH_MAX_RESULTS, maxQueries, 2000, webTools.DEFAULT_WEB_TOOL_TIMEOUT_MS, () => false]
+    : webTools.applyWebSearchTool.length >= 5
+      ? [webTools.WEB_SEARCH_MAX_RESULTS, maxQueries, webTools.DEFAULT_WEB_TOOL_TIMEOUT_MS, false]
+      : [webTools.WEB_SEARCH_MAX_RESULTS, webTools.DEFAULT_WEB_TOOL_TIMEOUT_MS, false]
+  webTools.applyWebSearchTool(ctx, ...searchArgs)
   const fiber = await ctx.plugin(plugin, { baseURL: 'https://api.anysearch.test' })
   const assembly = await ctx.systemPrompt.assemble()
   for (const name of ['web_search', 'web_fetch', 'anysearch_search', 'anysearch_capabilities', 'anysearch_batch_search']) {
@@ -62,7 +82,12 @@ try {
   assert.ok(!JSON.stringify(assembly).includes('as_sk_compat_fixture'), 'Credential leaked into prompt')
   let counter = 0
   async function call(name, args) {
-    const result = await ctx.tools.execute({ callId: callId(`compat-${++counter}`), name, arguments: args, signal: new AbortController().signal })
+    const id = callId(`compat-${++counter}`)
+    const signal = new AbortController().signal
+    const outcome = modernBatch
+      ? await ctx.tools.execute({ calls: [{ id, name, arguments: args }], signal })
+      : await ctx.tools.execute({ callId: id, name, arguments: args, signal })
+    const result = modernBatch ? outcome.results[0] : outcome
     assert.equal(result.isError, false, `${name}: ${JSON.stringify(result)}`)
     assert.ok(result.content.some(block => block.type === 'text' && block.text.length), `${name}: missing model output`)
     return result.value

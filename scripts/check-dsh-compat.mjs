@@ -50,7 +50,11 @@ for (const version of versions) {
     for (const [name, range] of Object.entries(catalog.versions[version].dependencies ?? {})) {
       if (/^@deepseek-ai\/(?:cordis|schemastery|cosmokit)(?:-|$)/.test(name)) dependencies[name] = range
     }
-    const pending = [...Object.keys(packageInfo.peerDependencies).filter(name => name.startsWith('@deepseek-ai/dsh-')), '@deepseek-ai/dsh-llm']
+    const pending = [
+      ...Object.keys(packageInfo.peerDependencies).filter(name => name.startsWith('@deepseek-ai/dsh-')),
+      '@deepseek-ai/dsh-llm',
+      '@deepseek-ai/dsh-tool-registry-native',
+    ]
     while (pending.length) {
       const names = [...new Set(pending.splice(0))].filter(name => !dependencies[name])
       await Promise.all(names.map(async name => {
