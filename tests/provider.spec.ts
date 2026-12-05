@@ -31,6 +31,21 @@ import {
 import type { AnySearchClientOptions } from '../src/index.ts'
 import * as anySearchPlugin from '../src/index.ts'
 
+/** Minimal host Agents seam required by the native web tool's route checks. */
+class StubAgents extends Service {
+  constructor(ctx: Context) {
+    super(ctx, 'agents')
+  }
+
+  list(): unknown[] {
+    return []
+  }
+
+  get(): undefined {
+    return undefined
+  }
+}
+
 const options = {
   resolveApiKey: () => Promise.resolve('as_sk_test'),
   baseURL: 'https://api.anysearch.test',
@@ -358,6 +373,7 @@ describe('AnySearch plugin registration', () => {
       fetchProvider: ANYSEARCH_FETCH_PROVIDER_ID,
     })
     await ctx.plugin(MemoryCredentials)
+    await ctx.plugin(StubAgents)
     const ref = credentialRef('CUSTOM_KEY')
     const fiber = await ctx.plugin(anySearchPlugin, { apiKeyEnv: ref })
 
@@ -413,6 +429,7 @@ describe('AnySearch plugin registration', () => {
       fetchProvider: ANYSEARCH_FETCH_PROVIDER_ID,
     })
     await ctx.plugin(MemoryCredentials)
+    await ctx.plugin(StubAgents)
     applyWebFetchTool(ctx, DEFAULT_WEB_TOOL_TIMEOUT_MS, DEFAULT_FETCH_MAX_OUTPUT_CHARS)
     const existing = ctx.tools.get('web_fetch')
 

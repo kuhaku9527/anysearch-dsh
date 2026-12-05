@@ -13,7 +13,12 @@ export { ANYSEARCH_SEARCH_TOOL_NAME, DEFAULT_MAX_RENDERED_CONTENT_CHARS, formatA
 export type { AnySearchDomainCapability, AnySearchDomainsResponse, AnySearchDomainSummary, AnySearchExtractRequest, AnySearchExtractResponse, AnySearchMetadata, AnySearchParamInfo, AnySearchParamValue, AnySearchResult, AnySearchSearchRequest, AnySearchSearchResponse, AnySearchSubDomain, AnySearchSubDomainsResponse, } from './types.ts';
 /** Cordis plugin name used in loader diagnostics. */
 export declare const name = "web-search-anysearch";
-/** Capability seams required by the Providers and model-facing tools. */
+/** Capability seams required by the Providers and model-facing tools.
+ *
+ * `agents` is required by the host's `applyWebFetchTool` route checks: it
+ * enumerates Agents to decide which ones may see the web tool. DSH 0.2.3+
+ * resolves it through Cordis inject, so it must be declared here too.
+ */
 export declare const inject: string[];
 /** AnySearch plugin configuration. */
 export interface Config {

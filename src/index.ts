@@ -94,8 +94,13 @@ export type {
 /** Cordis plugin name used in loader diagnostics. */
 export const name = 'web-search-anysearch'
 
-/** Capability seams required by the Providers and model-facing tools. */
-export const inject = ['web', 'credentials', 'systemPrompt', 'tools']
+/** Capability seams required by the Providers and model-facing tools.
+ *
+ * `agents` is required by the host's `applyWebFetchTool` route checks: it
+ * enumerates Agents to decide which ones may see the web tool. DSH 0.2.3+
+ * resolves it through Cordis inject, so it must be declared here too.
+ */
+export const inject = ['web', 'credentials', 'systemPrompt', 'tools', 'agents']
 
 const DEFAULT_API_KEY_ENV = 'ANYSEARCH_API_KEY'
 

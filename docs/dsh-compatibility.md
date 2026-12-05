@@ -6,6 +6,11 @@ allowlist. Untested releases are allowed but are not verified compatible.
 These changes target plugin `0.1.8`. The npm release `0.1.7` still uses
 explicit DSH peer ranges and does not include this change.
 
+Fork release `0.1.9` adds the `agents` service to the plugin's Cordis `inject`
+declaration. DSH `0.2.3-alpha.3`'s `@deepseek-ai/dsh-tool-web` requires that
+service for `applyWebFetchTool`'s per-Agent route checks; without it, plugin
+activation fails with `cannot get property "agents" without inject`.
+
 As checked on 2026-10-08, the DSH npm `latest` and `next` tags point to
 `0.2.0-rc.2`; `alpha` points to `0.2.1-alpha.1`.
 Sources: [npm metadata](https://registry.npmjs.org/@deepseek-ai/dsh),

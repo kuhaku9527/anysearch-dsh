@@ -37,6 +37,21 @@ class EmptyCredentials extends Service {
   }
 }
 
+/** Minimal host Agents seam required by the native web tool's route checks. */
+class StubAgents extends Service {
+  constructor(ctx: Context) {
+    super(ctx, 'agents')
+  }
+
+  list(): unknown[] {
+    return []
+  }
+
+  get(): undefined {
+    return undefined
+  }
+}
+
 function jsonResponse(body: unknown, init: ResponseInit = {}): Response {
   return new Response(JSON.stringify(body), {
     status: 200,
@@ -66,6 +81,7 @@ async function mount(config: anySearchPlugin.Config = {}): Promise<{
   await ctx.plugin(ToolRuntime)
   await ctx.plugin(WebRuntime, { searchProvider: ANYSEARCH_PROVIDER_ID })
   await ctx.plugin(EmptyCredentials)
+  await ctx.plugin(StubAgents)
   const fiber = await ctx.plugin(anySearchPlugin, {
     baseURL: 'https://api.anysearch.test',
     ...config,

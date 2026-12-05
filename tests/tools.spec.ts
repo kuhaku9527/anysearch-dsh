@@ -50,6 +50,21 @@ class MemoryCredentials extends Service {
   }
 }
 
+/** Minimal host Agents seam required by the native web tool's route checks. */
+class StubAgents extends Service {
+  constructor(ctx: Context) {
+    super(ctx, 'agents')
+  }
+
+  list(): unknown[] {
+    return []
+  }
+
+  get(): undefined {
+    return undefined
+  }
+}
+
 function jsonResponse(body: unknown, init: ResponseInit = {}): Response {
   return new Response(JSON.stringify(body), {
     status: 200,
@@ -68,6 +83,7 @@ async function mount(config: anySearchPlugin.Config = {}): Promise<{
   await ctx.plugin(ToolRuntime)
   await ctx.plugin(WebRuntime, { searchProvider: ANYSEARCH_PROVIDER_ID })
   await ctx.plugin(MemoryCredentials)
+  await ctx.plugin(StubAgents)
   const fiber = await ctx.plugin(anySearchPlugin, {
     baseURL: 'https://api.anysearch.test',
     ...config,
@@ -87,6 +103,12 @@ async function mount(config: anySearchPlugin.Config = {}): Promise<{
 
 afterEach(() => {
   vi.unstubAllGlobals()
+})
+
+describe('plugin metadata', () => {
+  it('injects agents, which the host web tools need for per-Agent route checks', () => {
+    expect(anySearchPlugin.inject).toContain('agents')
+  })
 })
 
 describe('anysearch_capabilities', () => {

@@ -1,6 +1,6 @@
 {
   "name": "@anysearch/anysearch-dsh",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "AnySearch web search and fetch providers plus advanced tools for DeepSeek Harness",
   "keywords": [
     "anysearch",
@@ -9,13 +9,13 @@
     "web-search",
     "web-fetch"
   ],
-  "homepage": "https://github.com/anysearch-team/anysearch-dsh#readme",
+  "homepage": "https://github.com/kuhaku9527/anysearch-dsh#readme",
   "bugs": {
-    "url": "https://github.com/anysearch-team/anysearch-dsh/issues"
+    "url": "https://github.com/kuhaku9527/anysearch-dsh/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/anysearch-team/anysearch-dsh.git"
+    "url": "git+https://github.com/kuhaku9527/anysearch-dsh.git"
   },
   "license": "MIT",
   "author": "AnySearch Team",

@@ -13,6 +13,12 @@ class Credentials extends Service {
   constructor(ctx) { super(ctx, 'credentials') }
   async resolve() { return { value: 'as_sk_compat_fixture', source: 'test' } }
 }
+/** Minimal host Agents seam injected by the plugin since the DSH 0.2.3 web tools. */
+class Agents extends Service {
+  constructor(ctx) { super(ctx, 'agents') }
+  list() { return [] }
+  get() { return undefined }
+}
 const originalFetch = globalThis.fetch
 let requests = 0
 globalThis.fetch = async (url, init) => {
@@ -38,6 +44,7 @@ try {
   await ctx.plugin(ToolRuntime)
   await ctx.plugin(WebRuntime, { searchProvider: 'anysearch', fetchProvider: 'anysearch' })
   await ctx.plugin(Credentials)
+  await ctx.plugin(Agents)
   // DSH registers native search; AnySearch fills in fetch only when absent.
   // The host signature grew over the preview: (ctx, maxResults, timeoutMs, fetchEnabled)
   // became (ctx, maxResults, maxQueries, timeoutMs, fetchEnabled).
